@@ -60,10 +60,10 @@ report "RADEON_ONECLICK_START model=$QUANT_TAG ctx=$MAX_MODEL_LEN mtp=$ENABLE_MT
 # Stage 1/7: Self-extract bundle + preflight (fail-fast BEFORE downloads)
 # ---------------------------------------------------------------
 echo "[1/7] 解包组件并执行环境/显卡/内存/隧道 fail-fast 预检（不通绝不下载大文件）..."
-EXPECTED_BUNDLE_SHA="6409785f0961852707dd2bf2a283a7ff062d05c1580ac762e9e2c0307161a027"
+EXPECTED_BUNDLE_SHA="aca7bedf930751868c05a13b314f3659e8858e544fa7b240a012757e4023c0e0"
 BUNDLE_TGZ="$RUN_DIR/rc_bundle.tgz"
 base64 -d > "$BUNDLE_TGZ" <<'BUNDLE_B64_EOF'
-H4sIAMDyMGsC/+19TXPjyJLYO/NXYDAxO2A3SfFDpCi94TjUanVPb0stjaTumXl6MgIEiiJHIIAB
+H4sIACzzMGsC/+19TXPjyJLYO/NXYDAxO2A3SfFDpCi94TjUanVPb0stjaTumXl6MgIEiiJHIIAB
 QH0MRxG+OXyxL3uywx8XR/iy4avDsT9nN9Y3/wVnZhWAAlAg2bM9bza8YkS3SCAr6ysrKzMrM+s6
 WJjBIpq2goc//FafNnx2+n36C5/C326vt91LnvHnnXZn0PmD1v7DX+CziGIrhOr/8C/z8/lnW4so
 3BrPvC3m3WrBQzz1vV5N1/Wj2fU0vmP4v/b69L32XLs9OjrW5iwOZ3akIdGwUJv4oXbsO8w9t/2A
@@ -338,12 +338,16 @@ export RC_RUN_DIR="$RUN_DIR"
 # 1a. GPU must be gfx1100 (W7900D / RX7900 series), refuse wrong pool silently burning credits.
 ROCINFO="$(command -v rocminfo || ls /opt/rocm*/bin/rocminfo 2>/dev/null | head -n 1 || true)"
 if [ -n "$ROCINFO" ]; then
-  if ! "$ROCINFO" 2>/dev/null | grep -qi 'gfx1100'; then
-    echo "FATAL: 预检发现当前 GPU 不是 gfx1100（W7900D/RX7900）。本包只针对 Radeon gfx1100 编译。" >&2
-    "$ROCINFO" 2>/dev/null | grep -i 'Name:' | head -n 10 >&2 || true
-    flush_logs
-    exit 11
-  fi
+  ROCINFO_OUT="$("$ROCINFO" 2>/dev/null || true)"
+  case "$ROCINFO_OUT" in
+    *gfx1100*) : ;;
+    *)
+      echo "FATAL: 预检发现当前 GPU 不是 gfx1100（W7900D/RX7900）。本包只针对 Radeon gfx1100 编译。" >&2
+      printf '%s\n' "$ROCINFO_OUT" | grep -i 'Name:' | head -n 10 >&2 || true
+      flush_logs
+      exit 11
+      ;;
+  esac
 else
   report "WARN: rocminfo not found in PATH or /opt/rocm*/bin; continuing with DRM/driver check at build/runtime."
 fi
@@ -459,9 +463,11 @@ fi
 
 NEED_BUILD=1
 if [ -x "$LLAMA_BUILD/bin/llama-server" ] && [ -f "$BUILD_ROOT/.build_done" ]; then
-  if "$LLAMA_BUILD/bin/llama-server" --help 2>&1 | grep -q -- "--spec-type" || [ "${ENABLE_MTP}" != "1" ]; then
-    NEED_BUILD=0
-  fi
+  SERVER_HELP="$("$LLAMA_BUILD/bin/llama-server" --help 2>&1 || true)"
+  case "$SERVER_HELP" in
+    *--spec-type*) NEED_BUILD=0 ;;
+    *) [ "${ENABLE_MTP}" != "1" ] && NEED_BUILD=0 ;;
+  esac
 fi
 
 if [ "$NEED_BUILD" = "1" ]; then
