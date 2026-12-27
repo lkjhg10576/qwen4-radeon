@@ -66,10 +66,10 @@ report "RADEON_ONECLICK_START model=$QUANT_TAG ctx=$MAX_MODEL_LEN mtp=$ENABLE_MT
 # Stage 1/7: Self-extract bundle + preflight (fail-fast BEFORE downloads)
 # ---------------------------------------------------------------
 echo "[1/7] 解包组件并执行环境/显卡/内存/隧道 fail-fast 预检（不通绝不下载大文件）..."
-EXPECTED_BUNDLE_SHA="921e75f534550a8d51c72ab05887439f955be72b6b94cdf87ad69e4b317ab1db"
+EXPECTED_BUNDLE_SHA="a9ee88be55e794efc8e97bc0615b52f04319f8bcc5df85e7c4e0613da8c7b90a"
 BUNDLE_TGZ="$RUN_DIR/rc_bundle.tgz"
 base64 -d > "$BUNDLE_TGZ" <<'BUNDLE_B64_EOF'
-H4sIAAfwMGsC/+19TXPjyJLYO/NXYDAxO2A3SfFDpCi94TjUanVPb0stjaTumXl6MgIEiiJHIIAB
+H4sIADnwMGsC/+19TXPjyJLYO/NXYDAxO2A3SfFDpCi94TjUanVPb0stjaTumXl6MgIEiiJHIIAB
 QH0MRxG+OXyxL3uywx8XR/iy4avDsT9nN9Y3/wVnZhWAAlAg2bM9bza8YkS3SCAr6ysrKzMrM+s6
 WJjBIpq2goc//FafNnx2+n36C5/C326vt91LnvHnnXZn0PmD1v7DX+CziGIrhOr/8C/z8/lnW4so
 3BrPvC3m3WrBQzz1vV5N1/Wj2fU0vmP4v/b69L32XLs9OjrW5iwOZ3akIdGwUJv4oXbsO8w9t/2A
@@ -430,10 +430,10 @@ if [ ! -f "$LLAMA_SRC/CMakeLists.txt" ]; then
   SRC_OK=0
   if [ "$LLAMA_REF" = "master" ]; then
     for SRC_URL in \
-      "http://${STAGE_HOST}:${PUBLIC_API_PORT}/s/${STATUS_TOKEN}/llama-master.tar.gz" \
-      "https://raw.githubusercontent.com/lkjhg10576/qwen4-radeon/main/llama-master.tar.gz" \
+      "https://gh-proxy.com/https://github.com/lkjhg10576/qwen4-radeon/releases/download/assets/llama-master.tar.gz" \
+      "https://github.com/lkjhg10576/qwen4-radeon/releases/download/assets/llama-master.tar.gz" \
       "https://gh-proxy.com/https://raw.githubusercontent.com/lkjhg10576/qwen4-radeon/main/llama-master.tar.gz" \
-      "https://cdn.jsdelivr.net/gh/lkjhg10576/qwen4-radeon@main/llama-master.tar.gz"; do
+      "https://raw.githubusercontent.com/lkjhg10576/qwen4-radeon/main/llama-master.tar.gz"; do
       rm -rf "$LLAMA_SRC.tmp"
       mkdir -p "$LLAMA_SRC.tmp"
       report "Fetching llama.cpp source from $SRC_URL ..."
