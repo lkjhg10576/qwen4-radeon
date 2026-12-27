@@ -8,13 +8,7 @@ set -Eeuo pipefail
 
 RUN_DIR="/root/qwen4"
 LOG_FILE="$RUN_DIR/oneclick-radeon.log"
-STAGE_HOST="183.66.27.20"
-PUBLIC_API_PORT="31601"
 LOCAL_API_PORT="8000"
-TUNNEL_REMOTE_PORT="18001"
-STATUS_TOKEN="62a2abc908c21956d583d66b64a25e0c"
-GPU_DASH_URL="http://183.66.27.20:31601/gpu/7c3fbba7b053aefcff6d8c9d"
-STATUS_URL="http://${STAGE_HOST}:${PUBLIC_API_PORT}/__qwen4_status/${STATUS_TOKEN}"
 API_KEY="${QWEN4_API_KEY:-da309ca3a966b9dbfce3117d2bee783dcbe9312b1cd17ad0}"
 
 MODEL_ID="${MODEL_ID:-unsloth/Qwen4-35B-A3B-GGUF}"
@@ -66,10 +60,10 @@ report "RADEON_ONECLICK_START model=$QUANT_TAG ctx=$MAX_MODEL_LEN mtp=$ENABLE_MT
 # Stage 1/7: Self-extract bundle + preflight (fail-fast BEFORE downloads)
 # ---------------------------------------------------------------
 echo "[1/7] 解包组件并执行环境/显卡/内存/隧道 fail-fast 预检（不通绝不下载大文件）..."
-EXPECTED_BUNDLE_SHA="a9ee88be55e794efc8e97bc0615b52f04319f8bcc5df85e7c4e0613da8c7b90a"
+EXPECTED_BUNDLE_SHA="0b5dbed42edd4e2979cdb5c896eb0a6af37432b163e3fde7644b4f1cab515089"
 BUNDLE_TGZ="$RUN_DIR/rc_bundle.tgz"
 base64 -d > "$BUNDLE_TGZ" <<'BUNDLE_B64_EOF'
-H4sIADnwMGsC/+19TXPjyJLYO/NXYDAxO2A3SfFDpCi94TjUanVPb0stjaTumXl6MgIEiiJHIIAB
+H4sIAIfwMGsC/+19TXPjyJLYO/NXYDAxO2A3SfFDpCi94TjUanVPb0stjaTumXl6MgIEiiJHIIAB
 QH0MRxG+OXyxL3uywx8XR/iy4avDsT9nN9Y3/wVnZhWAAlAg2bM9bza8YkS3SCAr6ysrKzMrM+s6
 WJjBIpq2goc//FafNnx2+n36C5/C326vt91LnvHnnXZn0PmD1v7DX+CziGIrhOr/8C/z8/lnW4so
 3BrPvC3m3WrBQzz1vV5N1/Wj2fU0vmP4v/b69L32XLs9OjrW5iwOZ3akIdGwUJv4oXbsO8w9t/2A
@@ -586,7 +580,6 @@ setsid env RC_RUN_DIR="$RUN_DIR" LLAMA_SERVER_BIN="$LLAMA_SERVER_BIN"setsid env 
   LLAMA_MODEL_FILE="$MAIN_GGUF" QWEN4_API_KEY="$API_KEY" \
   MAX_MODEL_LEN="$MAX_MODEL_LEN" PARALLEL_SLOTS="$PARALLEL_SLOTS" \
   ENABLE_MTP="$ENABLE_MTP" MTP_DRAFT_MAX="$MTP_DRAFT_MAX" LOCAL_API_PORT="$LOCAL_API_PORT" \
-  STATUS_URL="" \
   python3 "$RUN_DIR/supervisor.py" > "$RUN_DIR/supervisor_stdout.log" 2>&1 < /dev/null &
 
 # ---------------------------------------------------------------
@@ -683,16 +676,7 @@ tout = json.loads(req("http://127.0.0.1:8000/v1/chat/completions", tbody).read()
 tmsg = tout.get("choices", [{}])[0].get("message", {})
 print("Tool-call check message.tool_calls:", tmsg.get("tool_calls"), "| content preview:", (tmsg.get("content") or "")[:60])
 
-# Public path check via VPS relay
-pub_code = 0
-try:
-    with req("http://183.66.27.20:31601/v1/models", timeout=20) as r:
-        pub_code = r.status
-        print("PUBLIC /v1/models:", r.read().decode()[:200])
-except Exception as e:
-    print("WARNING: public URL check failed:", e)
-if pub_code == 200:
-    print("PUBLIC_API_VERIFIED: http://183.66.27.20:31601/v1 reachable end-to-end!")
+# Public path check is performed later via platform rc-tunnel URL.
 PYTEST
 
 echo "[7/7] 通过平台 rc-tunnel 暴露 127.0.0.1:${LOCAL_API_PORT} 为公网 HTTPS 入口..."
